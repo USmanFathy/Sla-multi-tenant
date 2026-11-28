@@ -14,12 +14,15 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 import java.util.Locale;
 
+@Order(Ordered.HIGHEST_PRECEDENCE + 20)
 @Component
 @RequiredArgsConstructor
 @Slf4j
@@ -104,7 +107,10 @@ public class TenantFilter extends OncePerRequestFilter {
             }
 
             // Initialize Tenant Context
-            TenantContext.set(databaseName);
+            TenantContext.set(
+                    tenant.getDatabaseName(),
+                    tenant.getId()
+            );
 
             log.info(
                     "Tenant resolved: {} - Thread: {}",

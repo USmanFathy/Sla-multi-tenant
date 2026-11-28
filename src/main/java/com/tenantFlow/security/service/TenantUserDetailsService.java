@@ -1,0 +1,41 @@
+package com.tenantFlow.security.service;
+
+import com.tenantFlow.security.principal.TenantUserDetails;
+import com.tenantFlow.workspace.model.entity.User;
+import com.tenantFlow.workspace.repository.UserRepository;
+
+import lombok.RequiredArgsConstructor;
+
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+@RequiredArgsConstructor
+public class TenantUserDetailsService
+        implements UserDetailsService {
+
+    private final UserRepository userRepository;
+
+    @Override
+    @Transactional(
+            value = "tenantTransactionManager",
+            readOnly = true
+    )
+    public UserDetails loadUserByUsername(
+            String username
+    ) {
+
+        User user = userRepository
+                .findOneByUsername(username)
+                .orElseThrow(() ->
+                        new UsernameNotFoundException(
+                                "User not found"
+                        )
+                );
+
+        return new TenantUserDetails(user);
+    }
+}

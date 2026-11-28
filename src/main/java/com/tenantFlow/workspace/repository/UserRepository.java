@@ -2,6 +2,7 @@ package com.tenantFlow.workspace.repository;
 
 import com.tenantFlow.workspace.model.entity.User;
 import jakarta.persistence.LockModeType;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 
@@ -27,4 +28,9 @@ public interface UserRepository
     );
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<User> findOneById(UUID id);
+    @EntityGraph(attributePaths = {
+            "role",
+            "role.permissions"
+    })
+    Optional<User> findOneByUsername(String username);
 }
