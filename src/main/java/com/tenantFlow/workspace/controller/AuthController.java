@@ -12,7 +12,7 @@ import com.tenantFlow.workspace.service.PasswordResetService;
 import jakarta.validation.Valid;
 
 import lombok.RequiredArgsConstructor;
-
+import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -23,6 +23,9 @@ import java.util.Map;
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/auth")
+@ConditionalOnWebApplication(
+        type = ConditionalOnWebApplication.Type.SERVLET
+)
 public class AuthController {
 
     private final PasswordResetService passwordResetService;

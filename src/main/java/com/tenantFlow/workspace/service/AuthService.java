@@ -8,6 +8,7 @@ import com.tenantFlow.workspace.model.dto.request.LoginRequest;
 import com.tenantFlow.workspace.model.dto.response.LoginResponse;
 import com.tenantFlow.workspace.model.mapper.AuthUserMapper;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -20,6 +21,9 @@ import org.springframework.web.server.ResponseStatusException;
 import java.nio.charset.StandardCharsets;
 
 @Service
+@ConditionalOnWebApplication(
+        type = ConditionalOnWebApplication.Type.SERVLET
+)
 public class AuthService {
 
     private final AuthenticationManager authenticationManager;
