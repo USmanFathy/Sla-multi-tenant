@@ -1,7 +1,10 @@
 package com.tenantFlow.tenant.service;
 
 import com.tenantFlow.tenant.model.entity.Tenant;
+import com.tenantFlow.tenant.model.entity.TenantBranding;
+import com.tenantFlow.tenant.model.enums.BrandingStatus;
 import com.tenantFlow.tenant.model.enums.TenantStatus;
+import com.tenantFlow.tenant.repository.TenantBrandingRepository;
 import com.tenantFlow.tenant.repository.TenantRepository;
 
 import lombok.RequiredArgsConstructor;
@@ -18,7 +21,8 @@ import java.util.UUID;
 public class TenantActivationService {
 
     private final TenantRepository tenantRepository;
-
+    private final TenantBrandingRepository
+            tenantBrandingRepository;
     @Transactional("transactionManager")
     public void activate(UUID tenantId) {
 
@@ -40,7 +44,19 @@ public class TenantActivationService {
                     "Tenant cannot be activated"
             );
         }
+        TenantBranding branding =
+                tenantBrandingRepository
+                        .findFirstByTenant_IdAndStatusOrderByVersionDesc(
+                                tenantId,
+                                BrandingStatus.DRAFT
+                        )
+                        .orElseThrow(() ->
+                                new IllegalStateException(
+                                        "Tenant branding not found"
+                                )
+                        );
 
+        branding.setStatus(BrandingStatus.ACTIVE);
         tenant.setStatus(TenantStatus.ACTIVE);
     }
 }

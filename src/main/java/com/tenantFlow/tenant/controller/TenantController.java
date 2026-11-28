@@ -5,6 +5,7 @@ import com.tenantFlow.tenant.model.dto.request.TenantFilterRequest;
 import com.tenantFlow.tenant.model.dto.response.TenantDetailsResponse;
 import com.tenantFlow.tenant.model.dto.response.TenantResponse;
 import com.tenantFlow.tenant.model.entity.Tenant;
+import com.tenantFlow.tenant.service.TenantProvisioningRetryService;
 import com.tenantFlow.tenant.service.TenantService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -25,7 +26,7 @@ import java.util.UUID;
 public class TenantController {
 
     private final TenantService tenantService;
-
+    private final TenantProvisioningRetryService retryService;
     @GetMapping
     public ResponseEntity<PaginationResponse<TenantResponse>> getTenants(
             @ModelAttribute TenantFilterRequest request,
@@ -63,5 +64,14 @@ public class TenantController {
     ) {
         return ResponseEntity.accepted()
                 .body(tenantService.approveTenant(id));
+    }
+    @PostMapping("/{id}/retry")
+    public ResponseEntity<Void> retry(
+            @PathVariable UUID id
+    ) {
+
+        retryService.retry(id);
+
+        return ResponseEntity.accepted().build();
     }
 }

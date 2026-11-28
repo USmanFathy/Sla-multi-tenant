@@ -32,4 +32,5 @@ public interface TenantRepository
             UUID lastId,
             Pageable pageable
     );
+    Optional<Tenant> findByCode(String code);
 }
