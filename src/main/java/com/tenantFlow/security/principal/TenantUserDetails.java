@@ -2,7 +2,7 @@ package com.tenantFlow.security.principal;
 
 import com.tenantFlow.workspace.model.entity.User;
 import com.tenantFlow.workspace.model.enums.UserStatus;
-
+import org.springframework.security.core.CredentialsContainer;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -10,13 +10,13 @@ import org.springframework.security.core.userdetails.UserDetails;
 import java.util.Collection;
 import java.util.UUID;
 
-public class TenantUserDetails implements UserDetails {
-
+public class TenantUserDetails
+        implements UserDetails, CredentialsContainer {
     private final UUID id;
 
     private final String username;
 
-    private final String password;
+    private  String password;
 
     private final String role;
 
@@ -96,8 +96,7 @@ public class TenantUserDetails implements UserDetails {
 
     @Override
     public boolean isEnabled() {
-        return status == UserStatus.ACTIVE
-                && password != null;
+        return status == UserStatus.ACTIVE;
     }
     public String getName() {
         return name;
@@ -109,5 +108,9 @@ public class TenantUserDetails implements UserDetails {
 
     public String getAvatarKey() {
         return avatarKey;
+    }
+    @Override
+    public void eraseCredentials() {
+        this.password = null;
     }
 }

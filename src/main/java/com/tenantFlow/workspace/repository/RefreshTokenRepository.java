@@ -7,6 +7,7 @@ import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.*;
 import org.springframework.data.repository.query.Param;
 
+import java.time.LocalDateTime;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -25,5 +26,16 @@ public interface RefreshTokenRepository
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<RefreshToken> findOneByTokenHash(
             String tokenHash
+    );
+    @Modifying
+    @Query("""
+    UPDATE RefreshToken t
+    SET t.revokedAt = :now
+    WHERE t.user.id = :userId
+    AND t.revokedAt IS NULL
+""")
+    int revokeAllByUserId(
+            @Param("userId") UUID userId,
+            @Param("now") LocalDateTime now
     );
 }

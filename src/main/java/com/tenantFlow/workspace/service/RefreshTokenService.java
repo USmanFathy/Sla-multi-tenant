@@ -121,7 +121,38 @@ public class RefreshTokenService {
         );
     }
 
+    @Transactional("tenantTransactionManager")
+    public void revoke(String rawToken) {
 
+        requireTenant();
+
+        String tokenHash =
+                passwordTokenService.hashToken(rawToken);
+
+        UUID userId = refreshTokenRepository
+                .findUserIdByTokenHash(tokenHash)
+                .orElse(null);
+
+        if (userId == null) {
+            return;
+        }
+
+        if (userRepository.findOneById(userId).isEmpty()) {
+            return;
+        }
+
+        refreshTokenRepository
+                .findOneByTokenHash(tokenHash)
+                .ifPresent(token -> {
+
+                    if (token.getRevokedAt() == null) {
+
+                        token.setRevokedAt(
+                                LocalDateTime.now(ZoneOffset.UTC)
+                        );
+                    }
+                });
+    }
     private String issueToken(User user) {
 
         byte[] bytes = new byte[32];

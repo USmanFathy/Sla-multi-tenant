@@ -33,4 +33,11 @@ public interface UserRepository
             "role.permissions"
     })
     Optional<User> findOneByUsername(String username);
+    @EntityGraph(attributePaths = {
+            "role",
+            "role.permissions"
+    })
+    Optional<User> findWithRoleById(UUID id);
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<User> findOneByEmail(String email);
 }

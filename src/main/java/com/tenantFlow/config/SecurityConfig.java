@@ -1,12 +1,16 @@
 package com.tenantFlow.config;
 
+import com.tenantFlow.security.jwt.TenantJwtAuthenticationConverter;
 import jakarta.servlet.DispatcherType;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.server.resource.web.BearerTokenAuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.ProviderManager;
@@ -18,6 +22,7 @@ import com.tenantFlow.security.service.TenantUserDetailsService;
         type = ConditionalOnWebApplication.Type.SERVLET
 )
 @Configuration
+@EnableMethodSecurity
 public class SecurityConfig {
     @Bean
     public DaoAuthenticationProvider tenantAuthenticationProvider(
@@ -44,7 +49,9 @@ public class SecurityConfig {
     }
     @Bean
     public SecurityFilterChain securityFilterChain(
-            HttpSecurity http
+            HttpSecurity http,
+            JwtDecoder jwtDecoder,
+            TenantJwtAuthenticationConverter jwtConverter
     ) throws Exception {
 
         return http
@@ -69,13 +76,30 @@ public class SecurityConfig {
 
                         .requestMatchers(
                                 "/api/auth/tenant/resolve",
-                                "/api/auth/reset-password",
                                 "/api/auth/login",
+                                "/api/auth/refresh",
+                                "/api/auth/reset-password",
                                 "/api/auth/forgot-password",
-                                "/api/auth/refresh"
+                                "/api/auth/logout",
+                                "/api/auth/forgot-password"
                         ).permitAll()
 
                         .anyRequest().authenticated()
+                )
+
+                .oauth2ResourceServer(oauth2 ->
+                        oauth2.jwt(jwt -> jwt
+                                .decoder(jwtDecoder)
+                                .jwtAuthenticationConverter(
+                                        jwtConverter
+                                )
+                        )
+                )
+
+                .exceptionHandling(exception ->
+                        exception.authenticationEntryPoint(
+                                new BearerTokenAuthenticationEntryPoint()
+                        )
                 )
 
                 .build();

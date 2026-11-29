@@ -20,12 +20,14 @@ import java.time.ZoneOffset;
 import java.util.Base64;
 import java.util.HexFormat;
 import java.util.UUID;
-
+import java.util.Optional;
+import com.tenantFlow.workspace.model.dto.PasswordResetDelivery;
 @Service
 @RequiredArgsConstructor
 public class PasswordTokenService {
 
     private final PasswordResetTokenRepository tokenRepository;
+    private final PasswordResetTokenRepository passwordResetTokenRepository;
 
     private final UserRepository userRepository;
 
@@ -111,5 +113,59 @@ public class PasswordTokenService {
                     "Failed to hash token", e
             );
         }
+    }
+    @Transactional("tenantTransactionManager")
+    public Optional<PasswordResetDelivery> generateResetToken(
+            String email
+    ) {
+
+        User user = userRepository.findOneByEmail(email)
+                .orElse(null);
+
+        if (user == null ||
+                user.getStatus() != UserStatus.ACTIVE) {
+
+            return Optional.empty();
+        }
+
+        byte[] bytes = new byte[32];
+
+        secureRandom.nextBytes(bytes);
+
+        String rawToken = Base64.getUrlEncoder()
+                .withoutPadding()
+                .encodeToString(bytes);
+
+        PasswordResetToken token =
+                passwordResetTokenRepository
+                        .findByUser_IdAndPurpose(
+                                user.getId(),
+                                PasswordTokenPurpose.RESET_PASSWORD
+                        )
+                        .orElseGet(PasswordResetToken::new);
+
+        token.setUser(user);
+
+        token.setTokenHash(hashToken(rawToken));
+
+        token.setPurpose(
+                PasswordTokenPurpose.RESET_PASSWORD
+        );
+
+        token.setExpiresAt(
+                LocalDateTime.now(ZoneOffset.UTC)
+                        .plusMinutes(30)
+        );
+
+        token.setUsedAt(null);
+
+        passwordResetTokenRepository.save(token);
+
+        return Optional.of(
+                new PasswordResetDelivery(
+                        user.getEmail(),
+                        rawToken
+                )
+        );
     }
 }

@@ -12,6 +12,8 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.UUID;
+
 @Service
 @RequiredArgsConstructor
 public class TenantUserDetailsService
@@ -30,6 +32,22 @@ public class TenantUserDetailsService
 
         User user = userRepository
                 .findOneByUsername(username)
+                .orElseThrow(() ->
+                        new UsernameNotFoundException(
+                                "User not found"
+                        )
+                );
+
+        return new TenantUserDetails(user);
+    }
+    @Transactional(
+            value = "tenantTransactionManager",
+            readOnly = true
+    )
+    public TenantUserDetails loadUserById(UUID id) {
+
+        User user = userRepository
+                .findWithRoleById(id)
                 .orElseThrow(() ->
                         new UsernameNotFoundException(
                                 "User not found"

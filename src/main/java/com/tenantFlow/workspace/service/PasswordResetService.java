@@ -6,6 +6,7 @@ import com.tenantFlow.workspace.model.entity.User;
 import com.tenantFlow.workspace.model.enums.PasswordTokenPurpose;
 import com.tenantFlow.workspace.model.enums.UserStatus;
 import com.tenantFlow.workspace.repository.PasswordResetTokenRepository;
+import com.tenantFlow.workspace.repository.RefreshTokenRepository;
 import com.tenantFlow.workspace.repository.UserRepository;
 
 import lombok.RequiredArgsConstructor;
@@ -26,7 +27,7 @@ import java.util.UUID;
 public class PasswordResetService {
 
     private final PasswordResetTokenRepository tokenRepository;
-
+    private final RefreshTokenRepository refreshTokenRepository;
     private final UserRepository userRepository;
 
     private final PasswordTokenService passwordTokenService;
@@ -97,6 +98,10 @@ public class PasswordResetService {
         );
 
         token.setUsedAt(now);
+        refreshTokenRepository.revokeAllByUserId(
+                user.getId(),
+                now
+        );
     }
 
     private ResponseStatusException invalidToken() {
