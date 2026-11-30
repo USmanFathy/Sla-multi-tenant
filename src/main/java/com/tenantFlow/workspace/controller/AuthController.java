@@ -3,27 +3,23 @@ package com.tenantFlow.workspace.controller;
 import com.tenantFlow.security.jwt.RefreshTokenService;
 import com.tenantFlow.security.principal.TenantUserDetails;
 import com.tenantFlow.tenant.context.TenantContext;
-import com.tenantFlow.workspace.model.dto.request.ForgotPasswordRequest;
-import com.tenantFlow.workspace.model.dto.request.LoginRequest;
-import com.tenantFlow.workspace.model.dto.request.RefreshTokenRequest;
-import com.tenantFlow.workspace.model.dto.request.ResetPasswordRequest;
+import com.tenantFlow.workspace.model.dto.request.*;
 import com.tenantFlow.workspace.model.dto.response.AuthUserResponse;
 import com.tenantFlow.workspace.model.dto.response.LoginResponse;
 import com.tenantFlow.workspace.model.mapper.AuthUserMapper;
-import com.tenantFlow.workspace.service.AuthService;
-import com.tenantFlow.workspace.service.ForgotPasswordService;
-import com.tenantFlow.workspace.service.PasswordResetService;
-
+import com.tenantFlow.workspace.service.*;
 import jakarta.validation.Valid;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.nio.charset.StandardCharsets;
 import java.util.Map;
 
 @RestController
@@ -38,7 +34,77 @@ public class AuthController {
     private final AuthService authService;
     private final RefreshTokenService refreshTokenService;
     private final AuthUserMapper authUserMapper;
+    private final RegistrationService registrationService;
+    private final RegistrationMailService registrationMailService;
 
+    private final RegistrationVerificationService
+            registrationVerificationService;
+    @PostMapping(
+            value = "/register",
+            consumes = MediaType.MULTIPART_FORM_DATA_VALUE
+    )
+    public ResponseEntity<Map<String, String>> register(
+
+            @Valid @ModelAttribute RegisterRequest request
+
+    ) {
+
+        if (TenantContext.get() == null
+                || TenantContext.getTenantId() == null) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Workspace is required"
+            );
+        }
+
+        var delivery = registrationService.register(request);
+
+        registrationMailService.sendVerification(delivery);
+
+        return ResponseEntity.accepted().body(
+
+                Map.of(
+                        "message",
+                        "Your registration request has been received for processing."
+                )
+        );
+    }
+    @PostMapping("/verify-email")
+    public ResponseEntity<Map<String, String>> verifyEmail(
+            @Valid @RequestBody VerifyEmailRequest request
+    ) {
+
+        if (TenantContext.getTenantId() == null
+                || TenantContext.get() == null) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Workspace is required"
+            );
+        }
+
+        if (request.password()
+                .getBytes(StandardCharsets.UTF_8).length > 72) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Invalid verification credentials"
+            );
+        }
+
+        registrationVerificationService.verify(
+                request.token(),
+                request.password()
+        );
+
+        return ResponseEntity.ok(
+                Map.of(
+                        "message",
+                        "Email verified. Waiting for admin approval."
+                )
+        );
+    }
     @PostMapping("/forgot-password")
     public ResponseEntity<Map<String, String>> forgotPassword(
             @Valid @RequestBody ForgotPasswordRequest request

@@ -81,9 +81,12 @@ public class SecurityConfig {
                                 "/api/auth/reset-password",
                                 "/api/auth/forgot-password",
                                 "/api/auth/logout",
-                                "/api/auth/forgot-password"
+                                "/api/auth/forgot-password",
+                                "/api/auth/register",
+                                "/api/auth/verify-email",
+                                "/uploads/registration-avatars/**",
+                                "/uploads/user-avatars/**"
                         ).permitAll()
-
                         .anyRequest().authenticated()
                 )
 

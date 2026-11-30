@@ -6,12 +6,16 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
-
 import java.io.IOException;
+import java.nio.file.*;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.UUID;
+import org.springframework.core.io.Resource;
+import org.springframework.core.io.UrlResource;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 import java.nio.file.StandardCopyOption;
 @Service
 @ConditionalOnProperty(
@@ -142,5 +146,126 @@ public class LocalStorageService implements StorageService {
                     "Unsupported file type"
             );
         };
+    }
+    @Override
+    public String copy(
+            String sourceKey,
+            String targetDirectory
+    ) {
+
+        Path tempFile = null;
+
+        try {
+
+            Path realRoot = this.root.toRealPath();
+
+            Path source = resolvePath(sourceKey)
+                    .toRealPath();
+
+            if (!source.startsWith(realRoot)
+                    || !Files.isRegularFile(source)) {
+
+                throw new IllegalArgumentException(
+                        "Invalid source file"
+                );
+            }
+
+            String filename = source.getFileName()
+                    .toString();
+
+            String newKey = targetDirectory
+                    + "/" + filename;
+
+            Path destination = resolvePath(newKey);
+
+            Files.createDirectories(
+                    destination.getParent()
+            );
+
+            Path realDirectory = destination.getParent()
+                    .toRealPath();
+
+            if (!realDirectory.startsWith(realRoot)) {
+
+                throw new IllegalArgumentException(
+                        "Invalid target directory"
+                );
+            }
+
+            destination = realDirectory.resolve(filename);
+
+            tempFile = Files.createTempFile(
+                    realDirectory,
+                    "copy-",
+                    ".tmp"
+            );
+
+            Files.copy(
+                    source,
+                    tempFile,
+                    StandardCopyOption.REPLACE_EXISTING
+            );
+
+            Files.move(
+                    tempFile,
+                    destination,
+                    StandardCopyOption.ATOMIC_MOVE
+            );
+
+            return newKey;
+
+        } catch (IOException e) {
+
+            if (tempFile != null) {
+
+                try {
+
+                    Files.deleteIfExists(tempFile);
+
+                } catch (IOException cleanupException) {
+
+                    e.addSuppressed(cleanupException);
+                }
+            }
+
+            throw new StorageException(
+                    "Failed to copy file",
+                    e
+            );
+        }
+    }
+    @Override
+    public Resource read(String key) {
+
+        try {
+
+            Path realRoot = root.toRealPath();
+
+            Path file = resolvePath(key).toRealPath();
+
+            if (!file.startsWith(realRoot)
+                    || !Files.isRegularFile(file)) {
+
+                throw new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "File not found"
+                );
+            }
+
+            return new UrlResource(file.toUri());
+
+        } catch (NoSuchFileException e) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "File not found"
+            );
+
+        } catch (IOException e) {
+
+            throw new StorageException(
+                    "Failed to read file", e
+            );
+        }
     }
 }
