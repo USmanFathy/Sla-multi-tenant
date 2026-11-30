@@ -40,4 +40,5 @@ public interface UserRepository
     Optional<User> findWithRoleById(UUID id);
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<User> findOneByEmail(String email);
+    boolean existsByRole_Id(UUID roleId);
 }

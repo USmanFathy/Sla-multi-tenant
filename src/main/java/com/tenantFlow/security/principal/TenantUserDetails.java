@@ -19,7 +19,7 @@ public class TenantUserDetails
     private  String password;
 
     private final String role;
-
+    private final UUID roleId;
     private final String name;
     private final String email;
     private final String avatarKey;
@@ -32,7 +32,7 @@ public class TenantUserDetails
     public TenantUserDetails(User user) {
 
         this.id = user.getId();
-
+        this.roleId = user.getRole().getId();
         this.username = user.getUsername();
         this.name = user.getName();
         this.email = user.getEmail();
@@ -112,5 +112,8 @@ public class TenantUserDetails
     @Override
     public void eraseCredentials() {
         this.password = null;
+    }
+    public UUID getRoleId() {
+        return roleId;
     }
 }
