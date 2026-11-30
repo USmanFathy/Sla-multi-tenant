@@ -1,5 +1,6 @@
 package com.tenantFlow.workspace.service;
 
+import com.tenantFlow.workspace.model.dto.RegistrationVerificationDelivery;
 import com.tenantFlow.workspace.model.entity.UserRegistrationRequest;
 import com.tenantFlow.workspace.model.enums.RegistrationStatus;
 import com.tenantFlow.workspace.repository.RegistrationRepository;
@@ -16,6 +17,7 @@ import java.security.SecureRandom;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.Base64;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -43,19 +45,76 @@ public class RegistrationVerificationService {
                 .withoutPadding()
                 .encodeToString(bytes);
 
+        LocalDateTime now =
+                LocalDateTime.now(ZoneOffset.UTC);
+
         registration.setVerificationTokenHash(
                 passwordTokenService.hashToken(rawToken)
         );
 
         registration.setVerificationExpiresAt(
-                LocalDateTime.now(ZoneOffset.UTC)
-                        .plusHours(24)
+                now.plusHours(24)
         );
+
+        registration.setVerificationSentAt(now);
 
         return rawToken;
     }
 
+    @Transactional("tenantTransactionManager")
+    public RegistrationVerificationDelivery resendVerification(
+            UUID registrationId
+    ) {
 
+        UserRegistrationRequest registration =
+                registrationRepository
+                        .findOneById(registrationId)
+                        .orElseThrow(() ->
+                                new ResponseStatusException(
+                                        HttpStatus.NOT_FOUND,
+                                        "Registration not found"
+                                )
+                        );
+
+        if (registration.getStatus()
+                != RegistrationStatus.PENDING) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Registration is not pending"
+            );
+        }
+
+        if (registration.getEmailVerifiedAt() != null) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Email is already verified"
+            );
+        }
+
+        LocalDateTime now =
+                LocalDateTime.now(ZoneOffset.UTC);
+
+        LocalDateTime lastSentAt =
+                registration.getVerificationSentAt();
+
+        if (lastSentAt != null
+                && lastSentAt.plusMinutes(1).isAfter(now)) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.TOO_MANY_REQUESTS,
+                    "Please wait before resending verification"
+            );
+        }
+
+        String rawToken = generateToken(registration);
+
+        return new RegistrationVerificationDelivery(
+                registration.getEmail(),
+                rawToken
+        );
+    }
     @Transactional("tenantTransactionManager")
     public void verify(
             String rawToken,

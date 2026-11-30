@@ -16,6 +16,10 @@ import java.util.UUID;
 public interface UserRepository
         extends JpaRepository<User, UUID>, JpaSpecificationExecutor<User> {
 
+    boolean existsByUsernameAndIdNot(
+            String username,
+            UUID id
+    );
     Optional<User> findByEmail(String email);
 
     Optional<User> findByUsername(String username);

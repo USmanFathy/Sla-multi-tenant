@@ -27,6 +27,10 @@ public record UserResponse(
 
         LocalDateTime createdAt,
 
-        LocalDateTime updatedAt
+        LocalDateTime updatedAt,
+        String suspensionReason,
 
+        LocalDateTime lastSuspendedAt,
+
+        UUID suspendedBy
 ) {}

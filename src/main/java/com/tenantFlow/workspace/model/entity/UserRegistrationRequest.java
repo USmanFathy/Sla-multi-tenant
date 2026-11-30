@@ -46,7 +46,7 @@ public class UserRegistrationRequest {
     private RegistrationStatus status;
 
     private LocalDateTime emailVerifiedAt;
-
+    private LocalDateTime verificationSentAt;
     @Column(length = 255)
     private String rejectionReason;
 

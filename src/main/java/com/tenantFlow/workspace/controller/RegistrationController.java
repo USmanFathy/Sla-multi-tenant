@@ -2,11 +2,13 @@ package com.tenantFlow.workspace.controller;
 
 import com.tenantFlow.pagination.PaginationResponse;
 import com.tenantFlow.security.principal.TenantUserDetails;
+import com.tenantFlow.workspace.model.dto.RegistrationVerificationDelivery;
 import com.tenantFlow.workspace.model.dto.request.UpdateRegistrationStatusRequest;
 import com.tenantFlow.workspace.model.dto.response.RegistrationResponse;
 import com.tenantFlow.workspace.model.enums.RegistrationStatus;
 import com.tenantFlow.workspace.service.RegistrationMailService;
 import com.tenantFlow.workspace.service.RegistrationManagementService;
+import com.tenantFlow.workspace.service.RegistrationVerificationService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
@@ -15,6 +17,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -36,7 +39,8 @@ public class RegistrationController {
     private final RegistrationManagementService
             registrationManagementService;
     private final RegistrationMailService registrationMailService;
-
+    private final RegistrationVerificationService
+            registrationVerificationService;
     @PatchMapping("/{id}/status")
     @PreAuthorize("""
     hasAuthority('registrations.approve')
@@ -70,6 +74,20 @@ public class RegistrationController {
         registrationMailService.sendReviewResult(response);
 
         return response;
+    }
+    @PostMapping("/{id}/resend-verification")
+    @PreAuthorize("hasAuthority('registrations.approve')")
+    public ResponseEntity<Void> resendVerification(
+            @PathVariable UUID id
+    ) {
+
+        RegistrationVerificationDelivery delivery =
+                registrationVerificationService
+                        .resendVerification(id);
+
+        registrationMailService.sendVerification(delivery);
+
+        return ResponseEntity.noContent().build();
     }
 
     @GetMapping

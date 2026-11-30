@@ -6,6 +6,7 @@ import com.tenantFlow.workspace.repository.UserRepository;
 
 import lombok.RequiredArgsConstructor;
 
+import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
@@ -16,6 +17,9 @@ import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
+@ConditionalOnWebApplication(
+        type = ConditionalOnWebApplication.Type.SERVLET
+)
 public class TenantUserDetailsService
         implements UserDetailsService {
 
@@ -40,6 +44,7 @@ public class TenantUserDetailsService
 
         return new TenantUserDetails(user);
     }
+
     @Transactional(
             value = "tenantTransactionManager",
             readOnly = true

@@ -7,6 +7,7 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
+import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.UUID;
 
@@ -17,6 +18,11 @@ public class TenantUserDetails
     private final String username;
 
     private  String password;
+    private final LocalDateTime lastSuspendedAt;
+
+    public LocalDateTime getLastSuspendedAt() {
+        return lastSuspendedAt;
+    }
 
     private final String role;
     private final UUID roleId;
@@ -42,7 +48,7 @@ public class TenantUserDetails
         this.status = user.getStatus();
 
         this.role = user.getRole().getName();
-
+        this.lastSuspendedAt =user.getLastSuspendedAt();
         this.authorities = user.getRole()
                 .getPermissions()
                 .stream()

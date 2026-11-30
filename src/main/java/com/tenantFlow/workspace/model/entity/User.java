@@ -62,4 +62,11 @@ public class User {
     private Role role;
     @Column(name = "owner_registration_id", unique = true)
     private UUID ownerRegistrationId;
+    @Column(length = 255)
+    private String suspensionReason;
+
+    private LocalDateTime lastSuspendedAt;
+
+    private UUID suspendedBy;
+
 }

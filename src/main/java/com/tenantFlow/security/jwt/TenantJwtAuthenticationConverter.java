@@ -9,12 +9,16 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.core.convert.converter.Converter;
 import org.springframework.security.authentication.AbstractAuthenticationToken;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.InvalidBearerTokenException;
 import org.springframework.stereotype.Component;
 
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.util.UUID;
 
 @Component
@@ -65,11 +69,33 @@ public class TenantJwtAuthenticationConverter
             throw invalidToken();
         }
 
-        if (!user.isEnabled() ||
-                !user.isAccountNonLocked() ||
-                user.getPassword() == null) {
+        if (!user.isEnabled()
+                || !user.isAccountNonLocked()
+                || user.getPassword() == null) {
 
             throw invalidToken();
+        }
+
+        Instant issuedAt = jwt.getIssuedAt();
+
+        LocalDateTime lastSuspendedAt =
+                user.getLastSuspendedAt();
+
+        if (issuedAt == null) {
+
+            throw invalidToken();
+        }
+
+        if (lastSuspendedAt != null) {
+
+            Instant suspendedAt =
+                    lastSuspendedAt.toInstant(ZoneOffset.UTC);
+
+            if (issuedAt.getEpochSecond()
+                    <= suspendedAt.getEpochSecond()) {
+
+                throw invalidToken();
+            }
         }
 
         user.eraseCredentials();
