@@ -35,6 +35,7 @@ public class TenantMigrationService {
                 )
                 .locations("classpath:db/migration/tenant")
                 .load();
+        flyway.repair();
 
         MigrateResult result = flyway.migrate();
 
