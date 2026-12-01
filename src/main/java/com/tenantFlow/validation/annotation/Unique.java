@@ -18,7 +18,9 @@ import java.lang.annotation.*;
 public @interface Unique {
 
     Class<?> entity();
+    String scopeField() default "";
 
+    String scopeValue() default "";
     String field();
 
     String ignoreId() default "";

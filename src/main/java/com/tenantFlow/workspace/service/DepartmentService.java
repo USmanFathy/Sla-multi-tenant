@@ -1,13 +1,16 @@
 package com.tenantFlow.workspace.service;
 
+import com.tenantFlow.common.dto.LookupResponse;
+import com.tenantFlow.common.dto.UpdateActiveStatusRequest;
 import com.tenantFlow.pagination.PaginationResponse;
-import com.tenantFlow.workspace.model.dto.request.UpdateDepartmentStatusRequest;
 import com.tenantFlow.workspace.model.entity.Department;
 import com.tenantFlow.workspace.model.dto.request.CreateDepartmentRequest;
 import com.tenantFlow.workspace.model.dto.request.UpdateDepartmentRequest;
 import com.tenantFlow.workspace.model.dto.response.DepartmentResponse;
 import com.tenantFlow.workspace.model.mapper.DepartmentMapper;
+import com.tenantFlow.workspace.repository.DepartmentManagerRepository;
 import com.tenantFlow.workspace.repository.DepartmentRepository;
+import com.tenantFlow.workspace.repository.TeamRepository;
 import com.tenantFlow.workspace.specification.DepartmentSpecification;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -18,6 +21,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -28,7 +32,9 @@ public class DepartmentService {
 
     private final DepartmentMapper departmentMapper;
 
-
+    private final TeamRepository teamRepository;
+    private final DepartmentManagerRepository
+            departmentManagerRepository;
     @Transactional("tenantTransactionManager")
     public DepartmentResponse create(
             CreateDepartmentRequest request
@@ -114,7 +120,7 @@ public class DepartmentService {
     @Transactional("tenantTransactionManager")
     public DepartmentResponse updateStatus(
             UUID id,
-            UpdateDepartmentStatusRequest request
+            UpdateActiveStatusRequest request
     ) {
 
         Department department =
@@ -149,8 +155,33 @@ public class DepartmentService {
                                 )
                         );
 
+        if (teamRepository.existsByDepartment_Id(id)) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Department has associated teams"
+            );
+        }
+
+        if (departmentManagerRepository
+                .existsById_DepartmentId(id)) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Department has associated managers"
+            );
+        }
+
         departmentRepository.delete(department);
 
         departmentRepository.flush();
+    }
+    @Transactional(
+            value = "tenantTransactionManager",
+            readOnly = true
+    )
+    public List<LookupResponse> getLookup() {
+
+        return departmentRepository.findActiveLookup();
     }
 }

@@ -1,8 +1,10 @@
 package com.tenantFlow.workspace.controller;
 
+import com.tenantFlow.common.dto.LookupResponse;
+import com.tenantFlow.common.dto.UpdateActiveStatusRequest;
 import com.tenantFlow.workspace.model.dto.request.CreateDepartmentRequest;
 import com.tenantFlow.workspace.model.dto.request.UpdateDepartmentRequest;
-import com.tenantFlow.workspace.model.dto.request.UpdateDepartmentStatusRequest;
+
 import com.tenantFlow.workspace.model.dto.response.DepartmentResponse;
 import com.tenantFlow.workspace.service.DepartmentService;
 
@@ -25,6 +27,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.util.List;
 import java.util.Set;
 import org.springframework.web.bind.annotation.*;
 
@@ -39,7 +42,18 @@ public class DepartmentController {
 
     private final Validator validator;
 
+    @GetMapping("/lookup")
+    @PreAuthorize("""
+    hasAnyAuthority(
+        'departments.view',
+        'teams.create',
+        'teams.change-department'
+    )
+    """)
+    public List<LookupResponse> getLookup() {
 
+        return departmentService.getLookup();
+    }
     @PostMapping
     @PreAuthorize("hasAuthority('departments.create')")
     public ResponseEntity<DepartmentResponse> create(
@@ -168,7 +182,7 @@ public class DepartmentController {
             @PathVariable UUID id,
 
             @Valid
-            @RequestBody UpdateDepartmentStatusRequest request
+            @RequestBody UpdateActiveStatusRequest request
 
     ) {
 

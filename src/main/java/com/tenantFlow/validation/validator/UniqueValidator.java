@@ -29,6 +29,14 @@ public class UniqueValidator
     public void initialize(Unique annotation) {
 
         this.rule = annotation;
+
+        if (rule.scopeField().isBlank()
+                != rule.scopeValue().isBlank()) {
+
+            throw new IllegalArgumentException(
+                    "Both scopeField and scopeValue are required"
+            );
+        }
     }
 
     @Override
@@ -41,13 +49,21 @@ public class UniqueValidator
             return true;
         }
 
+        boolean scoped =
+                !rule.scopeField().isBlank();
+
+        boolean update =
+                !rule.ignoreId().isBlank();
+
+        boolean classLevel = scoped || update;
+
         Object value = object;
+
+        Object scopeValue = null;
 
         UUID ignoreId = null;
 
-        boolean update = !rule.ignoreId().isBlank();
-
-        if (update) {
+        if (classLevel) {
 
             DirectFieldAccessor accessor =
                     new DirectFieldAccessor(object);
@@ -56,18 +72,39 @@ public class UniqueValidator
                     rule.field()
             );
 
-            Object id = accessor.getPropertyValue(
-                    rule.ignoreId()
-            );
+            if (update) {
 
-            if (!(id instanceof UUID uuid)) {
-
-                throw new IllegalStateException(
-                        "Valid UUID is required"
+                Object id = accessor.getPropertyValue(
+                        rule.ignoreId()
                 );
+
+                if (!(id instanceof UUID uuid)) {
+
+                    throw new IllegalStateException(
+                            "Valid UUID is required"
+                    );
+                }
+
+                ignoreId = uuid;
             }
 
-            ignoreId = uuid;
+            if (scoped) {
+
+                scopeValue = accessor.getPropertyValue(
+                        rule.scopeValue()
+                );
+
+                if (scopeValue == null) {
+
+                    if (update) {
+                        throw new IllegalStateException(
+                                "Trusted scope is required"
+                        );
+                    }
+
+                    return true;
+                }
+            }
         }
 
         if (value == null) {
@@ -76,6 +113,7 @@ public class UniqueValidator
 
         if (value instanceof String text
                 && text.isBlank()) {
+
             return true;
         }
 
@@ -95,6 +133,20 @@ public class UniqueValidator
                 root.get(rule.field()),
                 value
         );
+
+        if (scoped) {
+
+            predicate = cb.and(
+                    predicate,
+                    cb.equal(
+                            resolvePath(
+                                    root,
+                                    rule.scopeField()
+                            ),
+                            scopeValue
+                    )
+            );
+        }
 
         if (ignoreId != null) {
 
@@ -117,7 +169,7 @@ public class UniqueValidator
                 .getResultList()
                 .isEmpty();
 
-        if (!unique && update) {
+        if (!unique && classLevel) {
 
             context.disableDefaultConstraintViolation();
 
@@ -129,6 +181,21 @@ public class UniqueValidator
         }
 
         return unique;
+    }
+
+    private Path<?> resolvePath(
+            Root<?> root,
+            String field
+    ) {
+
+        Path<?> path = root;
+
+        for (String part : field.split("\\.")) {
+
+            path = path.get(part);
+        }
+
+        return path;
     }
 
     private EntityManager resolveEntityManager() {
