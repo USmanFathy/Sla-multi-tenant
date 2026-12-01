@@ -2,6 +2,7 @@ package com.tenantFlow.workspace.repository;
 
 import com.tenantFlow.workspace.model.entity.TeamMember;
 import com.tenantFlow.workspace.model.entity.TeamMemberId;
+import com.tenantFlow.workspace.model.enums.TeamMembershipRole;
 import com.tenantFlow.workspace.model.projection.TeamMembershipCountRow;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -56,5 +57,14 @@ public interface TeamMemberRepository
 
             @Param("departmentIds")
             Set<UUID> departmentIds
+    );
+    boolean existsById_TeamIdAndId_UserIdAndMembershipRole(
+
+            UUID teamId,
+
+            UUID userId,
+
+            TeamMembershipRole membershipRole
+
     );
 }

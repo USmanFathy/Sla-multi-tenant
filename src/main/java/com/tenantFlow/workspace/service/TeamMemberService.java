@@ -2,6 +2,8 @@ package com.tenantFlow.workspace.service;
 
 import com.tenantFlow.common.dto.AssignUsersRequest;
 import com.tenantFlow.common.dto.BulkAssignmentResponse;
+import com.tenantFlow.pagination.PaginationResponse;
+import com.tenantFlow.security.principal.TenantUserDetails;
 import com.tenantFlow.workspace.model.dto.request.UpdateTeamMemberRoleRequest;
 import com.tenantFlow.workspace.model.dto.response.TeamMemberResponse;
 import com.tenantFlow.workspace.model.entity.*;
@@ -10,12 +12,12 @@ import com.tenantFlow.workspace.model.enums.UserStatus;
 
 import com.tenantFlow.workspace.model.mapper.TeamMemberMapper;
 import com.tenantFlow.workspace.repository.*;
-
+import com.tenantFlow.workspace.security.TeamAccessPolicy;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 
 import lombok.RequiredArgsConstructor;
-
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -35,30 +37,76 @@ public class TeamMemberService {
     private final UserRepository userRepository;
 
     private final DepartmentRepository departmentRepository;
-
+    private final TeamAccessPolicy teamAccessPolicy;
     private final TeamMemberRepository teamMemberRepository;
     private final TeamMemberMapper teamMemberMapper;
 
     @PersistenceContext(unitName = "tenant")
     private EntityManager entityManager;
+    @Transactional(
+            value = "tenantTransactionManager",
+            readOnly = true
+    )
+    public PaginationResponse<TeamMemberResponse> getMembers(
 
+            UUID teamId,
+
+            Pageable pageable,
+
+            TenantUserDetails actor
+
+    ) {
+
+        Team team = teamRepository.findById(teamId)
+                .orElseThrow(() ->
+                        new ResponseStatusException(
+                                HttpStatus.NOT_FOUND,
+                                "Team not found"
+                        )
+                );
+
+        teamAccessPolicy.requireMembersView(
+                actor,
+                team
+        );
+
+        return PaginationResponse.from(
+
+                teamMemberRepository
+                        .findAllById_TeamId(
+                                teamId,
+                                pageable
+                        )
+                        .map(teamMemberMapper::toResponse)
+        );
+    }
 
     @Transactional("tenantTransactionManager")
     public BulkAssignmentResponse addMembers(
             UUID teamId,
             AssignUsersRequest request,
-            UUID actorId
+            TenantUserDetails actor
     ) {
 
-        Team team = getAvailableTeamForUpdate(teamId);
+        Team team = lockTeam(teamId);
+
+        Department department = lockDepartment(team);
+
+        teamAccessPolicy.requireMembersAdd(
+                actor,
+                team
+        );
+
+        ensureAvailable(team, department);
 
         Set<UUID> requestedIds = request.userIds();
 
         Set<UUID> existingIds =
-                teamMemberRepository.findExistingMemberIds(
-                        teamId,
-                        requestedIds
-                );
+                teamMemberRepository
+                        .findExistingMemberIds(
+                                teamId,
+                                requestedIds
+                        );
 
         Set<UUID> newIds =
                 new HashSet<>(requestedIds);
@@ -105,7 +153,7 @@ public class TeamMemberService {
             TeamMember member = new TeamMember(
                     team,
                     user,
-                    actorId
+                    actor.getId()
             );
 
             entityManager.persist(member);
@@ -121,17 +169,20 @@ public class TeamMemberService {
     }
 
 
-    private Team getAvailableTeamForUpdate(UUID teamId) {
+    private Team lockTeam(UUID teamId) {
 
-        Team team = teamRepository.findOneById(teamId)
+        return teamRepository.findOneById(teamId)
                 .orElseThrow(() ->
                         new ResponseStatusException(
                                 HttpStatus.NOT_FOUND,
                                 "Team not found"
                         )
                 );
+    }
 
-        Department department = departmentRepository
+    private Department lockDepartment(Team team) {
+
+        return departmentRepository
                 .findOneById(
                         team.getDepartment().getId()
                 )
@@ -141,6 +192,12 @@ public class TeamMemberService {
                                 "Department not found"
                         )
                 );
+    }
+
+    private void ensureAvailable(
+            Team team,
+            Department department
+    ) {
 
         if (!team.isActive() || !department.isActive()) {
 
@@ -149,8 +206,6 @@ public class TeamMemberService {
                     "Team is unavailable"
             );
         }
-
-        return team;
     }
     @Transactional("tenantTransactionManager")
     public TeamMemberResponse updateRole(
@@ -230,5 +285,45 @@ public class TeamMemberService {
         teamMemberRepository.flush();
 
         return teamMemberMapper.toResponse(member);
+    }
+    @Transactional("tenantTransactionManager")
+    public void removeMember(
+            UUID teamId,
+            UUID userId,
+            TenantUserDetails actor
+    ) {
+
+        Team team = lockTeam(teamId);
+
+        lockDepartment(team);
+
+        teamAccessPolicy.requireMembersRemove(
+                actor,
+                team
+        );
+
+        TeamMemberId id =
+                new TeamMemberId(teamId, userId);
+
+        TeamMember member =
+                teamMemberRepository.findById(id)
+                        .orElse(null);
+
+        if (member == null) {
+            return;
+        }
+
+        if (member.getMembershipRole()
+                == TeamMembershipRole.LEADER) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Remove leadership before removing member"
+            );
+        }
+
+        teamMemberRepository.delete(member);
+
+        teamMemberRepository.flush();
     }
 }

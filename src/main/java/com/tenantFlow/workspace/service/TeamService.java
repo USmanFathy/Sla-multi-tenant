@@ -3,6 +3,7 @@ package com.tenantFlow.workspace.service;
 import com.tenantFlow.common.dto.LookupResponse;
 import com.tenantFlow.common.dto.UpdateActiveStatusRequest;
 import com.tenantFlow.pagination.PaginationResponse;
+import com.tenantFlow.ticket.repository.TicketRepository;
 import com.tenantFlow.workspace.model.entity.Team;
 import com.tenantFlow.workspace.model.entity.Department;
 
@@ -42,7 +43,7 @@ public class TeamService {
     private final TeamRepository teamRepository;
 
     private final DepartmentRepository departmentRepository;
-
+    private final TicketRepository ticketRepository;
     private final TeamMapper teamMapper;
 
     private final Validator validator;
@@ -320,7 +321,13 @@ public class TeamService {
                     "Team has associated members"
             );
         }
+        if (ticketRepository.existsByTeam_Id(id)) {
 
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Team has associated tickets"
+            );
+        }
         teamRepository.delete(team);
 
         teamRepository.flush();
