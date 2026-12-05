@@ -68,4 +68,15 @@ public class OrganizationScopeService {
                         team.getDepartment().getId()
                 );
     }
+    public boolean isTeamMember(
+            UUID userId,
+            UUID teamId
+    ) {
+
+        return teamMemberRepository
+                .existsById_TeamIdAndId_UserId(
+                        teamId,
+                        userId
+                );
+    }
 }

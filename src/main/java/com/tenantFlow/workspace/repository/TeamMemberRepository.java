@@ -67,4 +67,8 @@ public interface TeamMemberRepository
             TeamMembershipRole membershipRole
 
     );
+    boolean existsById_TeamIdAndId_UserId(
+            UUID teamId,
+            UUID userId
+    );
 }

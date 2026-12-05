@@ -3,24 +3,26 @@ package com.tenantFlow.config.persistence;
 import com.tenantFlow.tenant.datasource.TenantDataSourceManager;
 import com.tenantFlow.tenant.datasource.TenantRoutingDataSource;
 
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-
-import javax.sql.DataSource;
-import java.util.Map;
-
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.jpa.EntityManagerFactoryBuilder;
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 import org.springframework.orm.jpa.LocalContainerEntityManagerFactoryBean;
-import jakarta.persistence.EntityManagerFactory;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.orm.jpa.JpaTransactionManager;
 
+import jakarta.persistence.EntityManagerFactory;
+
+import javax.sql.DataSource;
+import java.util.Map;
+
 @Configuration
 @EnableJpaRepositories(
-        basePackages = "com.tenantFlow.workspace.repository",
+        basePackages = {
+                "com.tenantFlow.workspace.repository",
+                "com.tenantFlow.ticket.repository"
+        },
         entityManagerFactoryRef = "tenantEntityManagerFactory",
         transactionManagerRef = "tenantTransactionManager"
 )
@@ -52,11 +54,15 @@ public class TenantPersistenceConfig {
 
         return builder
                 .dataSource(dataSource)
-                .packages("com.tenantFlow.workspace.model.entity")
+                .packages(
+                        "com.tenantFlow.workspace.model.entity",
+                        "com.tenantFlow.ticket.model.entity"
+                )
                 .persistenceUnit("tenant")
                 .properties(properties)
                 .build();
     }
+
     @Bean(name = "tenantTransactionManager")
     public PlatformTransactionManager tenantTransactionManager(
             @Qualifier("tenantEntityManagerFactory")

@@ -13,6 +13,7 @@ import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.LocalDateTime;
+import java.util.Locale;
 import java.util.UUID;
 
 @Entity
@@ -30,6 +31,13 @@ public class Ticket {
     @JoinColumn(name = "team_id", nullable = false)
     private Team team;
 
+    @Column(
+            name = "ticket_number",
+            nullable = false,
+            unique = true,
+            updatable = false
+    )
+    private long ticketNumber;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "requester_id", nullable = false)
@@ -67,4 +75,12 @@ public class Ticket {
     @UpdateTimestamp
     @Column(nullable = false)
     private LocalDateTime updatedAt;
+    public String getReference() {
+
+        return String.format(
+                Locale.ROOT,
+                "TKT-%06d",
+                ticketNumber
+        );
+    }
 }
