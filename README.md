@@ -21,7 +21,7 @@ Support teams promise customers a response and resolution time (an SLA). Most sm
 - Strict tenant isolation on every request.
 - Clean layered structure: controller, service, repository, model.
 - A simple REST API that a frontend or another service can use.
-- Easy to run locally with a single MySQL database.
+- Easy to run locally: one MySQL server, a central database and a separate database per tenant.
 
 ## How it works, and why
 
